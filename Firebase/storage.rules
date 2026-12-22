@@ -1,0 +1,14 @@
+rules_version = '2';
+
+// Cloud Storage 規則（升級 Blaze 方案、把 CloudConfig.usesCloudStorage 改成 true 之後才會用到）
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /photos/{photoId} {
+      allow read: if request.auth != null;
+      // 只能上傳 10 MB 以內的圖片，上傳後不能覆蓋
+      allow create: if request.auth != null
+        && request.resource.size < 10 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+    }
+  }
+}

@@ -1,0 +1,23 @@
+.DS_Store
+xcuserdata/
+DerivedData/
+build/
+*.xcuserstate
+
+# AI 模型環境
+AIModel/.venv/
+AIModel/.venv-coreml/
+AIModel/weights/
+AIModel/output/
+__pycache__/
+
+# 測試照片含 GPS 位置和人臉，不上傳（請組員私下傳）
+AIModel/photos/*
+!AIModel/photos/README.md
+
+# 只留在本機的密碼
+*.local.md
+
+# Windows
+Thumbs.db
+desktop.ini

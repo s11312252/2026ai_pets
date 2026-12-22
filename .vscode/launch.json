@@ -1,0 +1,64 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "比對兩張照片（compare.py）",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/AIModel/compare.py",
+      "args": [
+        "--save-crops"
+      ],
+      "cwd": "${workspaceFolder}/AIModel",
+      "python": "${workspaceFolder}/AIModel/.venv/bin/python",
+      "console": "integratedTerminal",
+      "justMyCode": true,
+      "windows": {
+        "python": "${workspaceFolder}/AIModel/.venv/Scripts/python.exe"
+      }
+    },
+    {
+      "name": "辨識率測試報告（evaluate.py，ResNet50）",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/AIModel/evaluate.py",
+      "args": [
+        "--backbones",
+        "resnet50"
+      ],
+      "cwd": "${workspaceFolder}/AIModel",
+      "python": "${workspaceFolder}/AIModel/.venv/bin/python",
+      "console": "integratedTerminal",
+      "justMyCode": true,
+      "windows": {
+        "python": "${workspaceFolder}/AIModel/.venv/Scripts/python.exe"
+      }
+    },
+    {
+      "name": "辨識率測試報告（evaluate.py，三種模型一起比）",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/AIModel/evaluate.py",
+      "cwd": "${workspaceFolder}/AIModel",
+      "python": "${workspaceFolder}/AIModel/.venv/bin/python",
+      "console": "integratedTerminal",
+      "justMyCode": true,
+      "windows": {
+        "python": "${workspaceFolder}/AIModel/.venv/Scripts/python.exe"
+      }
+    },
+    {
+      "name": "轉換模型放進 App（export_coreml.py）",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/AIModel/export_coreml.py",
+      "cwd": "${workspaceFolder}/AIModel",
+      "python": "${workspaceFolder}/AIModel/.venv-coreml/bin/python",
+      "console": "integratedTerminal",
+      "justMyCode": true,
+      "windows": {
+        "python": "${workspaceFolder}/AIModel/.venv-coreml/Scripts/python.exe"
+      }
+    }
+  ]
+}

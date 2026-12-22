@@ -1,0 +1,64 @@
+rules_version = '2';
+
+// 尋回走失動物 App 的 Firestore 安全規則
+// 部署：在 Firebase 資料夾執行  firebase deploy --only firestore:rules --project 你的專案ID
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+    // 現有文件的某個欄位是我的 UID
+    function ownsExisting(field) {
+      return signedIn() && resource.data[field] == request.auth.uid;
+    }
+    // 新文件的某個欄位必須填自己的 UID（不能冒用別人）
+    function createsAsSelf(field) {
+      return signedIn() && request.resource.data[field] == request.auth.uid;
+    }
+    function onlyChanges(fields) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
+    }
+
+    // 使用者資料：大家可讀（顯示暱稱），只有本人能寫
+    match /users/{uid} {
+      allow read: if signedIn();
+      allow write: if signedIn() && request.auth.uid == uid;
+    }
+
+    // 協尋文：只有飼主本人能修改（標記已尋回、置頂、加碼懸賞）
+    match /lostPosts/{postId} {
+      allow read: if signedIn();
+      allow create: if createsAsSelf('ownerUID');
+      allow update, delete: if ownsExisting('ownerUID');
+    }
+
+    // 目擊回報：回報者可改自己的；
+    // 飼主按「是，這是我的寵物」時，只能改 linkedLostPostID，而且那則協尋文必須是他的
+    match /sightings/{sightingId} {
+      allow read: if signedIn();
+      allow create: if createsAsSelf('reporterUID');
+      allow delete: if ownsExisting('reporterUID');
+      allow update: if ownsExisting('reporterUID')
+        || (signedIn()
+            && onlyChanges(['linkedLostPostID'])
+            && get(/databases/$(database)/documents/lostPosts/$(request.resource.data.linkedLostPostID)).data.ownerUID == request.auth.uid);
+    }
+
+    // 待領養 / 社區散養：發布者可改全部；任何登入者都能新增一筆動態（餵食、出沒）
+    match /communityAnimals/{animalId} {
+      allow read: if signedIn();
+      allow create: if createsAsSelf('publisherUID');
+      allow delete: if ownsExisting('publisherUID');
+      allow update: if ownsExisting('publisherUID')
+        || (signedIn() && onlyChanges(['updates']) && request.resource.data.updates.size() == resource.data.updates.size() + 1);
+    }
+
+    // 照片（Cloud Storage 啟用前存在這裡）：單張不超過約 1 MB，不能修改，只有上傳者能刪
+    match /photos/{photoId} {
+      allow read: if signedIn();
+      allow create: if createsAsSelf('ownerUID') && request.resource.data.jpeg.size() < 1000000;
+      allow delete: if ownsExisting('ownerUID');
+    }
+  }
+}

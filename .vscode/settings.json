@@ -1,0 +1,9 @@
+{
+  "python.defaultInterpreterPath": "${workspaceFolder}/AIModel/.venv/bin/python",
+  "python.terminal.activateEnvironment": true,
+  "files.exclude": {
+    "**/.venv": true,
+    "**/.venv-coreml": true,
+    "AIModel/weights": true
+  }
+}
