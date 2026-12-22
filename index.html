@@ -1,0 +1,1217 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>孩回來嗎？｜智慧寵物協尋</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Noto Sans TC", sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      background-color: #EFECE6;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+    }
+    .app-shell {
+      width: 100%;
+      max-width: 414px;
+      height: 100vh;
+      max-height: 896px;
+      background-color: #FAF8F5;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 24px 60px rgba(45, 42, 38, 0.14);
+    }
+    @media (min-width: 450px) {
+      .app-shell {
+        height: 844px;
+        border-radius: 44px;
+        border: 8px solid #262523;
+      }
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .glass-bar {
+      background: rgba(250, 248, 245, 0.86);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+    .card-shadow {
+      box-shadow: 0 4px 20px rgba(44, 39, 34, 0.045);
+    }
+    .map-grid {
+      background-color: #F2EFE9;
+      background-image:
+        linear-gradient(to right, rgba(214, 208, 198, 0.45) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(214, 208, 198, 0.45) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+    @keyframes scanLine {
+      0% { top: 12%; }
+      50% { top: 82%; }
+      100% { top: 12%; }
+    }
+    .scan-bar {
+      animation: scanLine 2.6s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-shell text-[#2D2A26]">
+
+  <!-- iOS 狀態列 -->
+  <div class="px-6 pt-3 pb-1.5 flex justify-between items-center text-[12px] font-semibold tracking-tight select-none shrink-0">
+    <span id="status-time">14:20</span>
+    <div class="w-24 h-5 bg-[#262523] rounded-full hidden sm:block"></div>
+    <div class="flex items-center gap-1.5 text-[#2D2A26]">
+      <i data-lucide="signal" class="w-3.5 h-3.5"></i>
+      <i data-lucide="wifi" class="w-3.5 h-3.5"></i>
+      <div class="w-5 h-2.5 border border-[#2D2A26] rounded-[3px] p-[1px] flex items-center">
+        <div class="bg-[#2D2A26] h-full w-4 rounded-[1px]"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 主內容滾動區 -->
+  <div id="main-scroll" class="flex-1 overflow-y-auto no-scrollbar pb-24">
+
+    <!-- ==================== 分頁 1：協尋首頁 ==================== -->
+    <section id="tab-home" class="px-4 pt-2 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <div class="flex items-center gap-1 text-[12px] text-[#7D766D]">
+            <i data-lucide="map-pin" class="w-3.5 h-3.5 text-[#E07A5F]"></i>
+            <span>台中市沙鹿區・北勢東路周邊</span>
+          </div>
+          <h1 class="text-[20px] font-bold tracking-tight text-[#2D2A26] mt-0.5">孩回來嗎？</h1>
+        </div>
+        <button onclick="openModal('modal-post')" class="bg-[#E07A5F] active:scale-95 transition text-white text-[13px] font-medium px-3.5 py-2 rounded-full flex items-center gap-1.5 shadow-sm">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>發布協尋</span>
+        </button>
+      </div>
+
+      <!-- 搜尋與二階段篩選列 -->
+      <div class="flex gap-2">
+        <div class="flex-1 bg-white rounded-2xl px-3.5 py-2.5 flex items-center gap-2 card-shadow">
+          <i data-lucide="search" class="w-4 h-4 text-[#9A9288]"></i>
+          <input id="search-input" oninput="renderFeed()" type="text" placeholder="搜尋品種、毛色、項圈或路段..." class="bg-transparent text-[13px] w-full outline-none placeholder-[#ACA49A]" />
+        </div>
+        <button onclick="toggleFilterPanel()" id="filter-btn" class="bg-white px-3.5 rounded-2xl flex items-center gap-1.5 text-[13px] font-medium text-[#4A453E] card-shadow active:scale-95 transition">
+          <i data-lucide="sliders-horizontal" class="w-4 h-4 text-[#E07A5F]"></i>
+          <span>篩選</span>
+        </button>
+      </div>
+
+      <!-- 二階段特徵篩選抽屜 -->
+      <div id="filter-panel" class="hidden bg-white rounded-2xl p-3.5 card-shadow space-y-3 border border-[#EFECE6]">
+        <div class="flex justify-between items-center">
+          <span class="text-[12px] font-semibold text-[#5C554C]">第二階段外觀特徵過濾</span>
+          <button onclick="resetFilters()" class="text-[11px] text-[#E07A5F]">重設條件</button>
+        </div>
+        <div class="flex flex-wrap gap-1.5" id="filter-tags">
+          <button onclick="toggleTag(this, 'all')" class="filter-chip active px-3 py-1 rounded-full text-[12px] bg-[#2D2A26] text-white">全部特徵</button>
+          <button onclick="toggleTag(this, '貓')" class="filter-chip px-3 py-1 rounded-full text-[12px] bg-[#F4F1EC] text-[#5C554C]">貓咪</button>
+          <button onclick="toggleTag(this, '狗')" class="filter-chip px-3 py-1 rounded-full text-[12px] bg-[#F4F1EC] text-[#5C554C]">狗狗</button>
+          <button onclick="toggleTag(this, '有項圈')" class="filter-chip px-3 py-1 rounded-full text-[12px] bg-[#F4F1EC] text-[#5C554C]">有戴項圈</button>
+          <button onclick="toggleTag(this, '無剪耳')" class="filter-chip px-3 py-1 rounded-full text-[12px] bg-[#F4F1EC] text-[#5C554C]">無剪耳</button>
+          <button onclick="toggleTag(this, '已剪耳')" class="filter-chip px-3 py-1 rounded-full text-[12px] bg-[#F4F1EC] text-[#5C554C]">左耳剪耳</button>
+          <button onclick="toggleTag(this, '黃金72H')" class="filter-chip px-3 py-1 rounded-full text-[12px] bg-[#F4F1EC] text-[#5C554C]">黃金 72H 內</button>
+        </div>
+      </div>
+
+      <!-- 三大資訊分流切換膠囊 -->
+      <div class="bg-[#EFECE6] p-1 rounded-2xl grid grid-cols-3 text-[12px] font-medium">
+        <button onclick="switchFeedCategory('lost')" id="cat-lost" class="py-2 rounded-xl bg-white text-[#2D2A26] shadow-xs transition">遺失協尋 (10)</button>
+        <button onclick="switchFeedCategory('sighting')" id="cat-sighting" class="py-2 rounded-xl text-[#7D766D] transition">路人目擊庫</button>
+        <button onclick="switchFeedCategory('stray')" id="cat-stray" class="py-2 rounded-xl text-[#7D766D] transition">社區與領養</button>
+      </div>
+
+      <!-- 動態案件卡片列表 -->
+      <div id="feed-list" class="space-y-3.5"></div>
+    </section>
+
+    <!-- ==================== 分頁 2：地圖與移動路徑 ==================== -->
+    <section id="tab-map" class="hidden h-full flex flex-col">
+      <div class="px-4 pt-2 pb-2 flex items-center justify-between">
+        <div>
+          <h2 class="text-[18px] font-bold">路徑推演地圖</h2>
+          <p id="map-subtitle" class="text-[12px] text-[#7D766D]">依時間序列與犬貓習性產生專屬軌跡</p>
+        </div>
+        <div class="flex bg-[#EFECE6] p-0.5 rounded-xl text-[11px] font-medium">
+          <button onclick="setHabitMode('cat')" id="habit-cat" class="px-2.5 py-1.5 rounded-lg bg-white text-[#2D2A26] shadow-xs">貓・沿牆根</button>
+          <button onclick="setHabitMode('dog')" id="habit-dog" class="px-2.5 py-1.5 rounded-lg text-[#7D766D]">狗・沿幹道</button>
+        </div>
+      </div>
+
+      <!-- 切換不同寵物的專屬軌跡膠囊 -->
+      <div id="map-pet-selector" class="px-4 pb-2.5 flex gap-2 overflow-x-auto no-scrollbar"></div>
+
+      <!-- 互動地圖畫布 -->
+      <div class="relative mx-4 h-[380px] rounded-3xl map-grid overflow-hidden border border-[#E5E0D8] card-shadow">
+        <svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 360 380" fill="none">
+          <path d="M-10 112 L370 138" stroke="#FFFFFF" stroke-width="15" />
+          <path d="M106 -10 L138 390" stroke="#FFFFFF" stroke-width="13" />
+          <path d="M252 -10 L232 390" stroke="#FFFFFF" stroke-width="12" />
+          <path d="M-10 275 L370 252" stroke="#FFFFFF" stroke-width="14" />
+        </svg>
+
+        <svg id="trajectory-svg" class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 360 380" fill="none"></svg>
+
+        <span class="absolute top-[98px] left-3 text-[10px] text-[#8C847A] font-medium bg-white/85 px-1.5 py-0.5 rounded pointer-events-none">台灣大道七段</span>
+        <span class="absolute top-[238px] left-4 text-[10px] text-[#8C847A] font-medium bg-white/85 px-1.5 py-0.5 rounded pointer-events-none">北勢東路商圈</span>
+
+        <div id="map-pins-layer" class="absolute inset-0"></div>
+
+        <div class="absolute bottom-3 left-3 bg-white/90 backdrop-blur px-3 py-1.5 rounded-xl flex items-center gap-3 text-[11px] text-[#5C554C]">
+          <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-xs border-2 border-[#D9534F] inline-block"></i>遺失位置</span>
+          <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-xs border-2 border-[#E5A93C] inline-block"></i>目擊紀錄</span>
+        </div>
+      </div>
+
+      <!-- 底部點位詳情卡片 -->
+      <div id="pin-detail-card" class="mx-4 mt-3 bg-white rounded-2xl p-3.5 card-shadow flex items-center gap-3">
+        <img id="pin-img" src="" class="w-14 h-14 rounded-xl object-cover shrink-0 bg-[#EFECE6]" alt="點位預覽" />
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center gap-1.5">
+            <span id="pin-badge" class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-[#FDF3E1] text-[#B87D14]">最新目擊點</span>
+            <span id="pin-time" class="text-[11px] text-[#8C847A]">—</span>
+          </div>
+          <p id="pin-loc" class="text-[13px] font-semibold truncate mt-1">—</p>
+          <p id="pin-desc" class="text-[11px] text-[#7D766D] truncate">—</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 分頁 3：防弊目擊相機 ==================== -->
+    <section id="tab-camera" class="hidden px-4 pt-2 space-y-3.5">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-[18px] font-bold">即時目擊回報</h2>
+          <p class="text-[12px] text-[#7D766D]">為確保線索真實性，僅支援現場即時拍攝</p>
+        </div>
+        <span id="gps-badge" class="text-[11px] bg-[#EEF5F0] text-[#4E7A59] font-medium px-2.5 py-1 rounded-full flex items-center gap-1">
+          <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>GPS 已鎖定
+        </span>
+      </div>
+
+      <div class="relative h-[390px] rounded-3xl overflow-hidden bg-[#1E1D1B] shadow-md">
+        <video id="camera-video" autoplay playsinline muted class="hidden w-full h-full object-cover"></video>
+        <img id="captured-preview" class="hidden w-full h-full object-cover" alt="拍攝結果" />
+        <canvas id="camera-canvas" class="hidden"></canvas>
+
+        <div id="camera-permission-overlay" class="absolute inset-0 bg-[#23211F] text-white flex flex-col items-center justify-center px-6 text-center space-y-4">
+          <div class="w-16 h-16 rounded-full bg-white/10 flex items-center justify-center">
+            <i data-lucide="camera" class="w-8 h-8 text-[#E5A93C]"></i>
+          </div>
+          <div class="space-y-1.5">
+            <h3 class="text-[16px] font-bold">需要存取您的相機與位置</h3>
+            <p class="text-[12px] text-white/75 leading-relaxed">
+              為防止假造線索，系統僅開放 App 內即時拍攝，並會自動寫入拍攝時間、GPS 座標與裝置浮水印。
+            </p>
+          </div>
+          <div id="camera-error-msg" class="hidden text-[11px] text-[#F4B4A3] bg-[#E07A5F]/15 px-3 py-2 rounded-xl"></div>
+          <button onclick="requestCameraAccess()" class="w-full max-w-[240px] bg-[#E07A5F] active:scale-95 transition text-white font-semibold text-[14px] py-3 rounded-2xl shadow-sm">
+            允許授權並開啟相機
+          </button>
+          <button onclick="enableDemoCameraMode()" class="text-[11px] text-white/60 underline">
+            無攝影機裝置？改用模擬取景測試
+          </button>
+        </div>
+
+        <div id="camera-hud" class="hidden">
+          <div class="absolute inset-x-10 top-14 bottom-24 border-2 border-[#E5A93C]/90 rounded-2xl pointer-events-none">
+            <span class="absolute -top-6 left-0 bg-[#E5A93C] text-white text-[11px] font-medium px-2 py-0.5 rounded-md">
+              即時偵測中・請將毛孩置於框內
+            </span>
+          </div>
+          <div class="scan-bar absolute inset-x-8 h-[2px] bg-gradient-to-r from-transparent via-[#E5A93C] to-transparent pointer-events-none"></div>
+
+          <div class="absolute bottom-3 inset-x-3 bg-black/55 backdrop-blur-md text-white/95 rounded-xl p-2.5 text-[10px] font-mono leading-relaxed pointer-events-none">
+            <div class="flex justify-between">
+              <span id="watermark-time">TIME: --</span>
+              <span>DEV: #TW-8841A</span>
+            </div>
+            <div id="watermark-gps">GPS : 24.2258° N, 120.5772° E（台中市沙鹿區）</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-3 card-shadow space-y-3">
+        <input id="sighting-note" type="text" placeholder="補充現場狀況（例：躲在白色轎車底下、有戴藍色項圈）" class="w-full text-[13px] bg-[#FAF8F5] rounded-xl px-3 py-2.5 outline-none" />
+        <div class="flex items-center justify-between gap-2.5">
+          <button id="retake-btn" onclick="retakePhoto()" class="hidden px-3 py-3 rounded-xl bg-[#F4F1EC] text-[#5C554C] text-[13px] font-medium">
+            重拍
+          </button>
+          <div id="no-album-hint" class="flex items-center gap-1.5 text-[11px] text-[#8C847A]">
+            <i data-lucide="ban" class="w-3.5 h-3.5 text-[#D9534F]"></i>
+            <span>已停用相簿選圖</span>
+          </div>
+          <button id="capture-btn" onclick="handleCameraAction()" disabled class="flex-1 bg-[#E07A5F] disabled:opacity-45 active:scale-95 transition text-white font-semibold text-[14px] py-3 rounded-xl flex items-center justify-center gap-2 shadow-sm">
+            <i data-lucide="camera" class="w-4 h-4"></i>
+            <span id="capture-btn-text">請先授權開啟相機</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 分頁 4：AI 助理配對通知 ==================== -->
+    <section id="tab-ai" class="hidden px-4 pt-2 space-y-3.5">
+      <div>
+        <h2 class="text-[18px] font-bold">AI 協尋助理</h2>
+        <p class="text-[12px] text-[#7D766D]">特徵比對相似度達 75% 以上將即時推播</p>
+      </div>
+
+      <div class="bg-white rounded-3xl p-4 card-shadow space-y-3.5 border border-[#F0EAE1]">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-full bg-[#FDF0EC] text-[#E07A5F] flex items-center justify-center">
+              <i data-lucide="sparkles" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <p class="text-[13px] font-bold">發現高度相似目擊線索</p>
+              <p class="text-[11px] text-[#8C847A]">剛剛・距離遺失點 320 公尺</p>
+            </div>
+          </div>
+          <span class="bg-[#EEF5F0] text-[#4E7A59] text-[12px] font-bold px-2.5 py-1 rounded-full">相似度 89%</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="relative rounded-2xl overflow-hidden h-36">
+            <img src="https://images.unsplash.com/photo-1519052537078-e6302a4968d4?auto=format&fit=crop&w=400&q=80" class="w-full h-full object-cover" alt="協尋豆漿" />
+            <span class="absolute bottom-2 left-2 bg-black/60 text-white text-[10px] px-2 py-0.5 rounded-md">協尋檔案：豆漿</span>
+          </div>
+          <div class="relative rounded-2xl overflow-hidden h-36">
+            <img id="ai-matched-photo" src="https://images.unsplash.com/photo-1495360010541-f48722b34f7d?auto=format&fit=crop&w=400&q=80" class="w-full h-full object-cover" alt="路人拍攝" />
+            <span class="absolute bottom-2 left-2 bg-[#E5A93C] text-white text-[10px] px-2 py-0.5 rounded-md">戶外目擊直拍</span>
+          </div>
+        </div>
+
+        <div class="bg-[#FAF8F5] rounded-2xl p-3 text-[12px] text-[#5C554C] space-y-1">
+          <div class="flex items-center gap-1.5">
+            <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-[#6B9E78]"></i>
+            <span>毛色花紋與鼻梁白線分布高度吻合</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-[#6B9E78]"></i>
+            <span>雙耳完整無剪耳、頸部具藍色項圈反光</span>
+          </div>
+        </div>
+
+        <div id="unlock-action-area" class="grid grid-cols-2 gap-2.5 pt-1">
+          <button onclick="rejectMatch()" class="py-2.5 rounded-xl bg-[#F4F1EC] text-[#6E675F] text-[13px] font-medium active:scale-95 transition">
+            不是我的寵物
+          </button>
+          <button onclick="confirmMatch()" class="py-2.5 rounded-xl bg-[#E07A5F] text-white text-[13px] font-semibold active:scale-95 transition shadow-sm">
+            是，這是我的寵物
+          </button>
+        </div>
+
+        <div id="unlocked-contact" class="hidden bg-[#EEF5F0] rounded-2xl p-3.5 space-y-2 border border-[#D4E6D9]">
+          <div class="flex items-center justify-between">
+            <span class="text-[12px] font-bold text-[#3D6647] flex items-center gap-1">
+              <i data-lucide="unlock" class="w-3.5 h-3.5"></i>已解鎖通報人聯繫方式
+            </span>
+            <span class="text-[11px] text-[#4E7A59]">已發放 +50 Coin 感謝獎勵</span>
+          </div>
+          <div class="flex items-center justify-between bg-white rounded-xl p-2.5">
+            <div>
+              <p class="text-[13px] font-semibold">林同學（熱心路人）</p>
+              <p class="text-[12px] text-[#7D766D]">0912-345-678・目前仍在現場守候</p>
+            </div>
+            <a href="tel:0912345678" class="bg-[#6B9E78] text-white p-2.5 rounded-xl">
+              <i data-lucide="phone" class="w-4 h-4"></i>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 分頁 5：個人中心與 Coin 兌換 ==================== -->
+    <section id="tab-profile" class="hidden px-4 pt-2 space-y-4">
+      <div class="bg-white rounded-3xl p-4 card-shadow flex items-center gap-3.5">
+        <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80" class="w-14 h-14 rounded-full object-cover" alt="頭像" />
+        <div class="flex-1">
+          <div class="flex items-center gap-2">
+            <h3 class="text-[16px] font-bold">陳小姐</h3>
+            <span class="text-[11px] bg-[#FDF0EC] text-[#E07A5F] px-2 py-0.5 rounded-full font-medium">認證飼主</span>
+          </div>
+          <p class="text-[12px] text-[#7D766D] mt-0.5">已協助回報 6 次街頭目擊線索</p>
+        </div>
+      </div>
+
+      <div class="bg-gradient-to-br from-[#2D2A26] to-[#47423B] text-white rounded-3xl p-4 shadow-md flex items-center justify-between">
+        <div>
+          <p class="text-[11px] text-white/70">我的守護積分</p>
+          <div class="flex items-baseline gap-1.5 mt-0.5">
+            <span id="coin-balance" class="text-[26px] font-bold tracking-tight">240</span>
+            <span class="text-[12px] text-[#E5A93C] font-semibold">Coin</span>
+          </div>
+        </div>
+        <button id="checkin-btn" onclick="dailyCheckIn()" class="bg-[#E07A5F] active:scale-95 transition text-white text-[12px] font-semibold px-4 py-2.5 rounded-2xl">
+          每日簽到 +10
+        </button>
+      </div>
+
+      <div class="space-y-2.5">
+        <h4 class="text-[14px] font-bold text-[#2D2A26]">合作店家折價與協尋工具</h4>
+        <div class="bg-white rounded-2xl p-3.5 card-shadow flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-[#FDF0EC] text-[#E07A5F] flex items-center justify-center">
+              <i data-lucide="arrow-up-circle" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <p class="text-[13px] font-semibold">協尋貼文置頂 24 小時</p>
+              <p class="text-[11px] text-[#8C847A]">優先推播給方圓 3 公里內用戶</p>
+            </div>
+          </div>
+          <button onclick="redeemItem(100, '協尋置頂券')" class="px-3 py-1.5 rounded-xl bg-[#FAF8F5] border border-[#E5E0D8] text-[12px] font-semibold text-[#2D2A26]">100 Coin</button>
+        </div>
+
+        <div class="bg-white rounded-2xl p-3.5 card-shadow flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-[#EEF5F0] text-[#6B9E78] flex items-center justify-center">
+              <i data-lucide="stethoscope" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <p class="text-[13px] font-semibold">沙鹿安心動物醫院健檢券</p>
+              <p class="text-[11px] text-[#8C847A]">憑券折抵基礎血檢與晶片掃描 $150</p>
+            </div>
+          </div>
+          <button onclick="redeemItem(150, '動物醫院健檢折價券')" class="px-3 py-1.5 rounded-xl bg-[#FAF8F5] border border-[#E5E0D8] text-[12px] font-semibold text-[#2D2A26]">150 Coin</button>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- 底部毛玻璃導覽列 -->
+  <nav class="glass-bar absolute bottom-0 inset-x-0 border-t border-[#E6E1D8] px-3 pt-2 pb-5 flex items-center justify-around z-20">
+    <button onclick="switchTab('home')" class="nav-btn flex flex-col items-center gap-1 text-[#E07A5F]" data-tab="home">
+      <i data-lucide="compass" class="w-5 h-5"></i>
+      <span class="text-[10px] font-medium">協尋</span>
+    </button>
+    <button onclick="switchTab('map')" class="nav-btn flex flex-col items-center gap-1 text-[#8C847A]" data-tab="map">
+      <i data-lucide="map" class="w-5 h-5"></i>
+      <span class="text-[10px] font-medium">路徑圖</span>
+    </button>
+    <button onclick="switchTab('camera')" class="nav-btn -mt-6 flex flex-col items-center" data-tab="camera">
+      <div class="w-14 h-14 rounded-full bg-[#E07A5F] text-white flex items-center justify-center shadow-lg shadow-[#E07A5F]/30 active:scale-95 transition">
+        <i data-lucide="camera" class="w-6 h-6"></i>
+      </div>
+      <span class="text-[10px] font-medium text-[#5C554C] mt-1">目擊回報</span>
+    </button>
+    <button onclick="switchTab('ai')" class="nav-btn relative flex flex-col items-center gap-1 text-[#8C847A]" data-tab="ai">
+      <span id="ai-badge" class="absolute -top-0.5 right-1 w-2 h-2 rounded-full bg-[#D9534F]"></span>
+      <i data-lucide="sparkles" class="w-5 h-5"></i>
+      <span class="text-[10px] font-medium">AI 助理</span>
+    </button>
+    <button onclick="switchTab('profile')" class="nav-btn flex flex-col items-center gap-1 text-[#8C847A]" data-tab="profile">
+      <i data-lucide="user" class="w-5 h-5"></i>
+      <span class="text-[10px] font-medium">我的</span>
+    </button>
+  </nav>
+
+  <!-- ==================== Modal：發布遺失協尋 + 黃金24H指南 ==================== -->
+  <div id="modal-post" class="hidden absolute inset-0 bg-black/45 backdrop-blur-xs z-30 flex items-end">
+    <div class="bg-[#FAF8F5] w-full rounded-t-3xl p-5 space-y-4 max-h-[85%] overflow-y-auto no-scrollbar">
+      <div class="flex items-center justify-between">
+        <h3 class="text-[17px] font-bold">發布遺失協尋</h3>
+        <button onclick="closeModal('modal-post')" class="p-1.5 rounded-full bg-[#EFECE6]">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div id="post-form-step" class="space-y-3">
+        <div class="grid grid-cols-2 gap-2.5">
+          <input id="new-pet-name" type="text" placeholder="寵物名字（例：麻糬）" class="bg-white rounded-xl px-3 py-2.5 text-[13px] outline-none card-shadow" />
+          <input id="new-pet-breed" type="text" placeholder="品種/毛色（例：三花米克斯）" class="bg-white rounded-xl px-3 py-2.5 text-[13px] outline-none card-shadow" />
+        </div>
+        <select id="new-pet-species" class="w-full bg-white rounded-xl px-3 py-2.5 text-[13px] outline-none card-shadow text-[#4A453E]">
+          <option value="貓">物種：貓咪</option>
+          <option value="狗">物種：狗狗</option>
+        </select>
+        <input id="new-pet-loc" type="text" placeholder="最後出現地點（例：沙鹿區英才路公園）" class="w-full bg-white rounded-xl px-3 py-2.5 text-[13px] outline-none card-shadow" />
+        <input id="new-pet-feature" type="text" placeholder="關鍵特徵（例：粉紅項圈、膽小怕生）" class="w-full bg-white rounded-xl px-3 py-2.5 text-[13px] outline-none card-shadow" />
+        <button onclick="submitNewLostPost()" class="w-full bg-[#E07A5F] text-white font-semibold py-3 rounded-2xl text-[14px] shadow-sm">
+          送出並啟動 AI 特徵比對
+        </button>
+      </div>
+
+      <div id="rescue-guide-step" class="hidden space-y-3">
+        <div class="bg-[#EEF5F0] text-[#3D6647] p-3.5 rounded-2xl flex items-center gap-2.5">
+          <i data-lucide="check-circle" class="w-5 h-5 shrink-0"></i>
+          <div class="text-[12px]">
+            <p class="font-bold">案件已上架並建立專屬移動軌跡</p>
+            <p>系統正持續比對沙鹿區周邊路人上傳照片</p>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 card-shadow space-y-2">
+          <h4 class="text-[14px] font-bold text-[#E07A5F]">黃金 24 小時緊急搜救指南</h4>
+          <ul class="text-[12px] text-[#5C554C] space-y-1.5 list-disc pl-4">
+            <li><strong>家貓走失前 24 小時</strong>通常躲在離家 50 公尺內的車底、防火巷或盆栽後方，請於深夜安靜時段持手電筒低姿態搜尋。</li>
+            <li>將飼主穿過的衣物與少量熟悉貓砂放置於家門口，協助毛孩辨識氣味返家。</li>
+            <li>開啟本 App 推播通知，一旦路人拍到相似特徵將立即通知您。</li>
+          </ul>
+        </div>
+        <button onclick="closeModal('modal-post')" class="w-full bg-[#2D2A26] text-white py-3 rounded-2xl text-[13px] font-semibold">我知道了，返回協尋首頁</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 輕量提示 Toast -->
+  <div id="toast" class="hidden absolute top-14 left-1/2 -translate-x-1/2 bg-[#2D2A26]/95 text-white text-[12px] px-4 py-2 rounded-full shadow-lg z-40 whitespace-nowrap"></div>
+
+</div>
+
+<script>
+  const petData = [
+    {
+      id: 1,
+      category: 'lost',
+      species: '貓',
+      name: '豆漿',
+      breed: '橘白米克斯・3歲公貓',
+      time: '3 小時前走失',
+      location: '台中市沙鹿區北勢東路 512 巷口',
+      feature: '有戴藍色編織項圈、無剪耳、右前腳有白襪',
+      tags: ['貓', '有項圈', '無剪耳', '黃金72H'],
+      reward: '懸賞 300 Coin',
+      source: '飼主發布',
+      img: 'https://images.unsplash.com/photo-1519052537078-e6302a4968d4?auto=format&fit=crop&w=600&q=80'
+    },
+    {
+      id: 2,
+      category: 'lost',
+      species: '狗',
+      name: '波比',
+      breed: '柴犬・2歲母犬',
+      time: '14 小時前走失',
+      location: '沙鹿區靜宜大學主顧聖母堂周邊',
+      feature: '紅色胸背帶、親人愛吃零食、尾端有一撮白毛',
+      tags: ['狗', '有項圈', '黃金72H'],
+      reward: '懸賞 500 Coin',
+      source: 'FB地方社團同步',
+      img: 'https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?auto=format&fit=crop&w=600&q=80'
+    },
+    {
+      id: 3,
+      category: 'lost',
+      species: '貓',
+      name: '花捲',
+      breed: '三花米克斯・1歲母貓',
+      time: '6 小時前走失',
+      location: '沙鹿區晉文路 7-11 巷內',
+      feature: '粉紅色反光項圈、無剪耳、個性膽小怕生',
+      tags: ['貓', '有項圈', '無剪耳', '黃金72H'],
+      reward: '懸賞 250 Coin',
+      source: '飼主發布',
+      img: 'https://images.unsplash.com/photo-1526336024174-e58f5cdd8e13?auto=format&fit=crop&w=600&q=80'
+    },
+    {
+      id: 4,
+      category: 'lost',
+      species: '狗',
+      name: '奶茶',
+      breed: '柯基犬・4歲公犬',
+      time: '19 小時前走失',
+      location: '沙鹿區英才路運動公園草皮',
+      feature: '卡其色皮革項圈、短尾圓屁股、叫名字會回頭',
+      tags: ['狗', '有項圈', '黃金72H'],
+      reward: '懸賞 600 Coin',
+      source: 'Threads 協尋同步',
+      img: 'https://images.unsplash.com/photo-1612536057832-2ff7ead58194?auto=format&fit=crop&w=600&q=80'
+    },
+    {
+      id: 5,
+      category: 'lost',
+      species: '貓',
+      name: '灰仔',
+      breed: '英國短毛藍貓・2歲公貓',
+      time: '27 小時前走失',
+      location: '沙鹿區台灣大道七段社區中庭',
+      feature: '無項圈、無剪耳、黃色圓眼且體型偏圓潤',
+      tags: ['貓', '無剪耳', '黃金72H'],
+      reward: '懸賞 400 Coin',
+      source: '飼主發布',
+      img: 'https://images.unsplash.com/photo-1513245543132-31f507417b26?auto=format&fit=crop&w=600&q=80'
+    },
+    {
+      id: 6,
+      category: 'lost',
+      species: '狗',
+      name: '球球',
+      breed: '紅貴賓・5歲母犬',
+      time: '32 小時前走失',
+      location: '沙鹿區中山路麥當勞後方',
+      feature: '有戴蝴蝶結粉紅項圈、左後腳微跛需細心照顧',
+      tags: ['狗', '有項圈', '黃金72H'],
+      reward: '懸賞 500 Coin',
+      source: 'Dcard 寵物板同步',
+      img: 'https://images.unsplash.com/photo-1516734212186-a967f81ad0d7?auto=format&fit=crop&w=600&q=80'
+    },
+    {
+      id: 7,
+      category: 'lost',
+      species: '貓',
+      name: '黑糖',
+      breed: '全黑短毛貓・2歲公貓',
+      time: '41 小時前走失',
+      location: '沙鹿區光榮街土地公廟附近',
+      feature: '亮黃色防掙脫項圈附小鈴鐺、無剪耳',
+      tags: ['貓', '有項圈', '無剪耳', '黃金72H'],
+      reward: '懸賞 300 Coin',
+      source: '飼主發布',
+      img: 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=600&q=80'
+    },
+    {
+      id: 8,
+      category: 'lost',
+      species: '狗',
+      name: '阿金',
+      breed: '黃金獵犬・3歲公犬',
+      time: '49 小時前走失',
+      location: '沙鹿區鎮南路二段全聯周邊',
+      feature: '深藍色牽繩已斷裂、個性極度親人愛撒嬌',
+      tags: ['狗', '有項圈', '黃金72H'],
+      reward: '懸賞 800 Coin',
+      source: '政府協尋網同步',
+      img: 'https://images.unsplash.com/photo-1552053831-71594a27632d?auto=format&fit=crop&w=600&q=80'
+    },
+    {
+      id: 9,
+      category: 'lost',
+      species: '貓',
+      name: '條條',
+      breed: '棕虎斑米克斯・1歲公貓',
+      time: '55 小時前走失',
+      location: '沙鹿區正德路 168 巷住宅區',
+      feature: '無項圈、無剪耳、額頭有明顯 M 字虎斑紋路',
+      tags: ['貓', '無剪耳', '黃金72H'],
+      reward: '懸賞 200 Coin',
+      source: '飼主發布',
+      img: 'https://images.unsplash.com/photo-1573865526739-10659fec78a5?auto=format&fit=crop&w=600&q=80'
+    },
+    {
+      id: 10,
+      category: 'lost',
+      species: '狗',
+      name: '米糕',
+      breed: '米克斯黑狗・4歲公犬',
+      time: '68 小時前走失',
+      location: '沙鹿區向上路七段高架橋下',
+      feature: '橘色反光項圈、胸口有一撮白色領結毛',
+      tags: ['狗', '有項圈', '黃金72H'],
+      reward: '懸賞 450 Coin',
+      source: 'PTT 協尋板同步',
+      img: 'https://images.unsplash.com/photo-1587300003388-59208cc962cb?auto=format&fit=crop&w=600&q=80'
+    },
+    // 路人目擊庫（模擬戶外環境照片，直接連線顯示）
+    {
+      id: 101,
+      category: 'sighting',
+      species: '貓',
+      name: '戶外目擊橘貓',
+      breed: '橘虎斑貓・體型中等',
+      time: '25 分鐘前目擊',
+      location: '沙鹿區英才路超商後方戶外停車場',
+      feature: '無剪耳、眼神警戒沿著圍牆花圃移動',
+      tags: ['貓', '無剪耳', '黃金72H'],
+      reward: 'GPS 已驗證',
+      source: '路人戶外直拍',
+      img: 'https://images.unsplash.com/photo-1495360010541-f48722b34f7d?auto=format&fit=crop&w=600&q=80'
+    },
+    {
+      id: 102,
+      category: 'sighting',
+      species: '狗',
+      name: '戶外目擊黃狗',
+      breed: '黃色中型犬・貌似走失家犬',
+      time: '1 小時前目擊',
+      location: '沙鹿區北勢東路公園草地步道',
+      feature: '脖子上留有項圈痕跡，正在草地上嗅聞徘徊',
+      tags: ['狗', '黃金72H'],
+      reward: 'GPS 已驗證',
+      source: '路人戶外直拍',
+      img: 'https://images.unsplash.com/photo-1548199973-03cce0bbc87b?auto=format&fit=crop&w=600&q=80'
+    },
+    {
+      id: 103,
+      category: 'sighting',
+      species: '貓',
+      name: '街角白底虎斑貓',
+      breed: '白底虎斑・毛況乾淨',
+      time: '2 小時前目擊',
+      location: '靜宜大學外側人行道綠籬旁',
+      feature: '無剪耳、毛色乾淨不像浪貓，怕人躲進樹叢',
+      tags: ['貓', '無剪耳', '黃金72H'],
+      reward: 'GPS 已驗證',
+      source: '路人戶外直拍',
+      img: 'https://images.unsplash.com/photo-1518791841217-8f162f1e1131?auto=format&fit=crop&w=600&q=80'
+    },
+    // 社區與領養分流
+    {
+      id: 201,
+      category: 'stray',
+      species: '貓',
+      name: '社區守護貓－小花',
+      breed: '三花米克斯・社區TNVR造冊',
+      time: '愛心媽媽登記',
+      location: '沙鹿區晉文路活動中心公園',
+      feature: '左耳已剪耳（平剪）、親人可摸、非走失家貓',
+      tags: ['貓', '已剪耳'],
+      reward: '社區散養分流',
+      source: '台中動保合作夥伴',
+      img: 'https://images.unsplash.com/photo-1543852786-1cf6624b9987?auto=format&fit=crop&w=600&q=80'
+    }
+  ];
+
+  const petTrajectories = {};
+  const streetLabels = [
+    '台灣大道七段巷口',
+    '北勢東路 512 巷防火巷',
+    '靜宜大學東側圍牆',
+    '英才路運動公園南側',
+    '晉文路便利商店旁',
+    '光榮街轉角花圃',
+    '正德路社區停車場',
+    '鎮南路二段人行道'
+  ];
+
+  function createUniqueTrajectory(pet) {
+    const x1 = Math.floor(42 + Math.random() * 110);
+    const y1 = Math.floor(48 + Math.random() * 110);
+    const x2 = Math.min(305, Math.max(48, x1 + Math.floor(45 + Math.random() * 85)));
+    const y2 = Math.min(260, Math.max(60, y1 + Math.floor(25 + Math.random() * 75)));
+    const x3 = Math.min(312, Math.max(52, x2 + Math.floor(-25 + Math.random() * 95)));
+    const y3 = Math.min(305, Math.max(80, y2 + Math.floor(25 + Math.random() * 65)));
+
+    const locPick = () => streetLabels[Math.floor(Math.random() * streetLabels.length)];
+    const isCat = pet.species === '貓';
+
+    return {
+      mode: isCat ? 'cat' : 'dog',
+      radius: isCat ? 62 : 112,
+      points: [
+        {
+          key: 'lost',
+          type: 'lost',
+          label: '遺失點 08:30',
+          badge: '原始遺失點',
+          badgeClass: 'bg-[#FDECEB] text-[#D9534F]',
+          time: pet.time,
+          loc: pet.location,
+          desc: isCat ? '最後目擊位置，家貓多躲藏於周邊 50~150m 牆角或車底' : '最後目擊位置，犬隻傾向沿主要幹道移動',
+          x: x1,
+          y: y1
+        },
+        {
+          key: 'sight1',
+          type: 'sight',
+          label: '目擊① 11:15',
+          badge: '路人目擊點 ①',
+          badgeClass: 'bg-[#FDF3E1] text-[#B87D14]',
+          time: '今日 11:15',
+          loc: locPick(),
+          desc: `AI 特徵相似度 ${80 + Math.floor(Math.random() * 10)}%，短暫停留後繼續移動`,
+          x: x2,
+          y: y2
+        },
+        {
+          key: 'sight2',
+          type: 'sight',
+          label: '最新② 13:50',
+          badge: '最新目擊點 ②',
+          badgeClass: 'bg-[#FDF3E1] text-[#B87D14]',
+          time: `${12 + Math.floor(Math.random() * 35)} 分鐘前`,
+          loc: locPick(),
+          desc: isCat ? '建議攜帶熟悉貓砂與罐頭，低姿態沿建築物暗處搜尋' : '建議沿道路兩側與公園草皮呼喚名字搜尋',
+          x: x3,
+          y: y3
+        }
+      ]
+    };
+  }
+
+  function ensureTrajectory(pet) {
+    if (!petTrajectories[pet.id]) {
+      petTrajectories[pet.id] = createUniqueTrajectory(pet);
+    }
+    return petTrajectories[pet.id];
+  }
+
+  petData.filter(p => p.category === 'lost').forEach(ensureTrajectory);
+
+  let currentCategory = 'lost';
+  let activeTag = 'all';
+  let coins = 240;
+  let selectedMapPetId = 1;
+  let mediaStream = null;
+  let isCameraReady = false;
+  let isPhotoCaptured = false;
+  let usingDemoCamera = false;
+
+  function updateClock() {
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, '0');
+    const mm = String(now.getMinutes()).padStart(2, '0');
+    const ss = String(now.getSeconds()).padStart(2, '0');
+    const dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    document.getElementById('status-time').textContent = `${hh}:${mm}`;
+    const wm = document.getElementById('watermark-time');
+    if (wm) wm.textContent = `TIME: ${dateStr} ${hh}:${mm}:${ss} CST`;
+  }
+  updateClock();
+  setInterval(updateClock, 1000);
+
+  function renderFeed() {
+    const list = document.getElementById('feed-list');
+    const keyword = document.getElementById('search-input').value.trim().toLowerCase();
+    const lostCount = petData.filter(p => p.category === 'lost').length;
+    document.getElementById('cat-lost').textContent = `遺失協尋 (${lostCount})`;
+
+    const filtered = petData.filter(item => {
+      const matchCat = item.category === currentCategory;
+      const matchTag = activeTag === 'all' || item.tags.includes(activeTag);
+      const matchKw = !keyword ||
+        item.name.toLowerCase().includes(keyword) ||
+        item.breed.toLowerCase().includes(keyword) ||
+        item.location.toLowerCase().includes(keyword) ||
+        item.feature.toLowerCase().includes(keyword);
+      return matchCat && matchTag && matchKw;
+    });
+
+    if (filtered.length === 0) {
+      list.innerHTML = `<div class="text-center py-12 text-[13px] text-[#8C847A]">目前沒有符合篩選條件的案件</div>`;
+      return;
+    }
+
+    list.innerHTML = filtered.map(item => {
+      const badgeStyle = item.category === 'lost'
+        ? 'bg-[#FDF0EC] text-[#E07A5F]'
+        : item.category === 'sighting'
+          ? 'bg-[#FDF3E1] text-[#B87D14]'
+          : 'bg-[#EEF5F0] text-[#4E7A59]';
+
+      return `
+        <article class="bg-white rounded-3xl overflow-hidden card-shadow">
+          <div class="relative h-44">
+            <img src="${item.img}" alt="${item.name}" class="w-full h-full object-cover" />
+            <div class="absolute top-3 left-3 flex gap-1.5">
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold backdrop-blur-md bg-white/90 text-[#2D2A26]">${item.time}</span>
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold ${badgeStyle}">${item.reward}</span>
+            </div>
+            <span class="absolute bottom-2.5 right-2.5 bg-black/55 backdrop-blur-xs text-white text-[10px] px-2 py-0.5 rounded-md">${item.source}</span>
+          </div>
+          <div class="p-3.5 space-y-2">
+            <div class="flex items-baseline justify-between gap-2">
+              <h3 class="text-[16px] font-bold text-[#2D2A26]">${item.name}</h3>
+              <span class="text-[12px] text-[#7D766D] truncate">${item.breed}</span>
+            </div>
+            <div class="flex items-center gap-1 text-[12px] text-[#5C554C]">
+              <i data-lucide="map-pin" class="w-3.5 h-3.5 text-[#E07A5F] shrink-0"></i>
+              <span class="truncate">${item.location}</span>
+            </div>
+            <p class="text-[12px] text-[#7D766D] bg-[#FAF8F5] px-3 py-2 rounded-xl">${item.feature}</p>
+            <div class="flex items-center justify-between pt-1">
+              <div class="flex gap-1.5 flex-wrap">
+                ${item.tags.slice(0, 3).map(t => `<span class="text-[11px] px-2 py-0.5 rounded-md bg-[#F4F1EC] text-[#6E675F]">#${t}</span>`).join('')}
+              </div>
+              ${item.category === 'lost' ? `
+                <button onclick="viewPetTrajectory(${item.id})" class="text-[12px] font-semibold text-[#E07A5F] flex items-center gap-0.5 shrink-0">
+                  <span>查看軌跡</span>
+                  <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                </button>
+              ` : `
+                <span class="text-[11px] text-[#8C847A] shrink-0">${item.species === '貓' ? '貓咪' : '狗狗'}</span>
+              `}
+            </div>
+          </div>
+        </article>
+      `;
+    }).join('');
+    lucide.createIcons();
+  }
+
+  function renderMapPetSelector() {
+    const container = document.getElementById('map-pet-selector');
+    const lostPets = petData.filter(p => p.category === 'lost');
+    container.innerHTML = lostPets.map(p => {
+      const active = p.id === selectedMapPetId;
+      return `
+        <button onclick="viewPetTrajectory(${p.id})" class="shrink-0 flex items-center gap-1.5 pl-1 pr-2.5 py-1 rounded-full text-[12px] font-medium transition ${active ? 'bg-[#2D2A26] text-white' : 'bg-white text-[#5C554C] card-shadow'}">
+          <img src="${p.img}" class="w-6 h-6 rounded-full object-cover" alt="${p.name}" />
+          <span>${p.name}</span>
+        </button>
+      `;
+    }).join('');
+  }
+
+  function viewPetTrajectory(petId) {
+    selectedMapPetId = petId;
+    switchTab('map');
+    renderMapPetSelector();
+    renderTrajectoryMap();
+  }
+
+  function renderTrajectoryMap() {
+    const pet = petData.find(p => p.id === selectedMapPetId) || petData[0];
+    const traj = ensureTrajectory(pet);
+    const [p1, p2, p3] = traj.points;
+
+    document.getElementById('map-subtitle').textContent = `目前顯示「${pet.name}」的專屬預測軌跡（${pet.species === '貓' ? '貓咪' : '狗狗'}）`;
+    const catBtn = document.getElementById('habit-cat');
+    const dogBtn = document.getElementById('habit-dog');
+    if (traj.mode === 'cat') {
+      catBtn.className = 'px-2.5 py-1.5 rounded-lg bg-white text-[#2D2A26] shadow-xs';
+      dogBtn.className = 'px-2.5 py-1.5 rounded-lg text-[#7D766D]';
+    } else {
+      dogBtn.className = 'px-2.5 py-1.5 rounded-lg bg-white text-[#2D2A26] shadow-xs';
+      catBtn.className = 'px-2.5 py-1.5 rounded-lg text-[#7D766D]';
+    }
+
+    const midX = (p1.x + p2.x) / 2;
+    const midY = (p1.y + p2.y) / 2 - 18;
+    const svg = document.getElementById('trajectory-svg');
+    svg.innerHTML = `
+      <circle id="search-radius" cx="${p3.x}" cy="${p3.y}" r="${traj.radius}" fill="#E07A5F" fill-opacity="0.12" stroke="#E07A5F" stroke-width="1.5" stroke-dasharray="5 5" />
+      <path d="M ${p1.x} ${p1.y} Q ${midX} ${midY} ${p2.x} ${p2.y} T ${p3.x} ${p3.y}" stroke="#E07A5F" stroke-width="2.5" stroke-dasharray="6 4" fill="none" />
+      <circle cx="${p1.x}" cy="${p1.y}" r="4" fill="#D9534F" />
+      <circle cx="${p2.x}" cy="${p2.y}" r="4" fill="#E5A93C" />
+      <circle cx="${p3.x}" cy="${p3.y}" r="5" fill="#E5A93C" />
+    `;
+
+    const pinsLayer = document.getElementById('map-pins-layer');
+    pinsLayer.innerHTML = traj.points.map((pt, idx) => {
+      const leftPct = (pt.x / 360) * 100;
+      const topPct = (pt.y / 380) * 100;
+      const isLost = pt.type === 'lost';
+      const labelBg = isLost ? 'bg-[#D9534F]' : 'bg-[#E5A93C]';
+      const borderCol = isLost ? 'border-[#D9534F]' : 'border-[#E5A93C]';
+      const anim = idx === 2 ? 'animate-bounce' : '';
+      return `
+        <button onclick="selectPin(${idx})" style="left: ${leftPct}%; top: ${topPct}%;" class="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center">
+          <div class="${labelBg} ${anim} text-white text-[10px] font-semibold px-2 py-0.5 rounded-full shadow mb-1 whitespace-nowrap">${pt.label}</div>
+          <div class="w-10 h-10 rounded-xl border-[2.5px] ${borderCol} overflow-hidden shadow-md bg-white">
+            <img src="${pet.img}" class="w-full h-full object-cover" alt="${pet.name}" />
+          </div>
+        </button>
+      `;
+    }).join('');
+
+    selectPin(2);
+  }
+
+  function selectPin(index) {
+    const pet = petData.find(p => p.id === selectedMapPetId) || petData[0];
+    const traj = ensureTrajectory(pet);
+    const pt = traj.points[index] || traj.points[2];
+    const badgeEl = document.getElementById('pin-badge');
+    badgeEl.textContent = pt.badge;
+    badgeEl.className = `text-[10px] font-semibold px-2 py-0.5 rounded-md ${pt.badgeClass}`;
+    document.getElementById('pin-time').textContent = pt.time;
+    document.getElementById('pin-loc').textContent = pt.loc;
+    document.getElementById('pin-desc').textContent = pt.desc;
+    document.getElementById('pin-img').src = pet.img;
+  }
+
+  function setHabitMode(mode) {
+    const pet = petData.find(p => p.id === selectedMapPetId) || petData[0];
+    const traj = ensureTrajectory(pet);
+    traj.mode = mode;
+    traj.radius = mode === 'cat' ? 62 : 112;
+    renderTrajectoryMap();
+    showToast(mode === 'cat' ? '已套用家貓躲藏半徑（約 150m 巷弄牆角）' : '已套用犬隻移動半徑（沿主要幹道延伸 800m）');
+  }
+
+  function switchFeedCategory(cat) {
+    currentCategory = cat;
+    ['lost', 'sighting', 'stray'].forEach(c => {
+      const btn = document.getElementById(`cat-${c}`);
+      btn.className = c === cat
+        ? 'py-2 rounded-xl bg-white text-[#2D2A26] shadow-xs transition'
+        : 'py-2 rounded-xl text-[#7D766D] transition';
+    });
+    renderFeed();
+  }
+
+  function toggleFilterPanel() {
+    document.getElementById('filter-panel').classList.toggle('hidden');
+  }
+
+  function toggleTag(el, tag) {
+    activeTag = tag;
+    document.querySelectorAll('.filter-chip').forEach(c => {
+      c.className = 'filter-chip px-3 py-1 rounded-full text-[12px] bg-[#F4F1EC] text-[#5C554C]';
+    });
+    el.className = 'filter-chip active px-3 py-1 rounded-full text-[12px] bg-[#2D2A26] text-white';
+    renderFeed();
+  }
+
+  function resetFilters() {
+    activeTag = 'all';
+    document.getElementById('search-input').value = '';
+    document.querySelectorAll('.filter-chip').forEach((c, idx) => {
+      c.className = idx === 0
+        ? 'filter-chip active px-3 py-1 rounded-full text-[12px] bg-[#2D2A26] text-white'
+        : 'filter-chip px-3 py-1 rounded-full text-[12px] bg-[#F4F1EC] text-[#5C554C]';
+    });
+    renderFeed();
+  }
+
+  function stopCameraStream() {
+    if (mediaStream) {
+      mediaStream.getTracks().forEach(track => track.stop());
+      mediaStream = null;
+    }
+  }
+
+  function switchTab(tabName) {
+    if (tabName !== 'camera') {
+      stopCameraStream();
+    }
+    ['home', 'map', 'camera', 'ai', 'profile'].forEach(t => {
+      document.getElementById(`tab-${t}`).classList.add('hidden');
+    });
+    document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+    if (tabName === 'map') {
+      renderMapPetSelector();
+      renderTrajectoryMap();
+    }
+    if (tabName === 'camera') {
+      resetCameraUI();
+    }
+
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      if (btn.dataset.tab === 'camera') return;
+      btn.classList.toggle('text-[#E07A5F]', btn.dataset.tab === tabName);
+      btn.classList.toggle('text-[#8C847A]', btn.dataset.tab !== tabName);
+    });
+    document.getElementById('main-scroll').scrollTop = 0;
+  }
+
+  function resetCameraUI() {
+    isCameraReady = false;
+    isPhotoCaptured = false;
+    usingDemoCamera = false;
+    document.getElementById('camera-permission-overlay').classList.remove('hidden');
+    document.getElementById('camera-video').classList.add('hidden');
+    document.getElementById('captured-preview').classList.add('hidden');
+    document.getElementById('camera-hud').classList.add('hidden');
+    document.getElementById('camera-error-msg').classList.add('hidden');
+    document.getElementById('retake-btn').classList.add('hidden');
+    document.getElementById('no-album-hint').classList.remove('hidden');
+    const btn = document.getElementById('capture-btn');
+    btn.disabled = true;
+    document.getElementById('capture-btn-text').textContent = '請先授權開啟相機';
+  }
+
+  async function requestCameraAccess() {
+    const errEl = document.getElementById('camera-error-msg');
+    errEl.classList.add('hidden');
+
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          const lat = pos.coords.latitude.toFixed(4);
+          const lng = pos.coords.longitude.toFixed(4);
+          document.getElementById('watermark-gps').textContent = `GPS : ${lat}° N, ${lng}° E（已即時定位）`;
+        },
+        () => {}
+      );
+    }
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      errEl.textContent = '此瀏覽器環境不支援直接存取相機（請使用 HTTPS 或 localhost 開啟），或點下方使用模擬取景。';
+      errEl.classList.remove('hidden');
+      return;
+    }
+
+    try {
+      mediaStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: 'environment' } },
+        audio: false
+      });
+      const video = document.getElementById('camera-video');
+      video.srcObject = mediaStream;
+      video.classList.remove('hidden');
+      document.getElementById('camera-permission-overlay').classList.add('hidden');
+      document.getElementById('camera-hud').classList.remove('hidden');
+      isCameraReady = true;
+      usingDemoCamera = false;
+      const btn = document.getElementById('capture-btn');
+      btn.disabled = false;
+      document.getElementById('capture-btn-text').textContent = '拍攝現場照片';
+      showToast('已取得相機授權');
+    } catch (err) {
+      errEl.textContent = '無法開啟相機：請確認已允許瀏覽器相機權限，或點下方使用模擬取景測試。';
+      errEl.classList.remove('hidden');
+    }
+  }
+
+  function enableDemoCameraMode() {
+    usingDemoCamera = true;
+    isCameraReady = true;
+    const preview = document.getElementById('captured-preview');
+    preview.src = 'https://images.unsplash.com/photo-1495360010541-f48722b34f7d?auto=format&fit=crop&w=600&q=80';
+    preview.classList.remove('hidden');
+    document.getElementById('camera-permission-overlay').classList.add('hidden');
+    document.getElementById('camera-hud').classList.remove('hidden');
+    const btn = document.getElementById('capture-btn');
+    btn.disabled = false;
+    document.getElementById('capture-btn-text').textContent = '拍攝並啟動 AI 比對';
+    showToast('已進入模擬戶外取景模式');
+  }
+
+  function handleCameraAction() {
+    if (!isCameraReady) return;
+
+    if (!usingDemoCamera && !isPhotoCaptured) {
+      const video = document.getElementById('camera-video');
+      const canvas = document.getElementById('camera-canvas');
+      const preview = document.getElementById('captured-preview');
+      canvas.width = video.videoWidth || 640;
+      canvas.height = video.videoHeight || 480;
+      canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+      preview.src = dataUrl;
+      preview.classList.remove('hidden');
+      video.classList.add('hidden');
+      isPhotoCaptured = true;
+      document.getElementById('retake-btn').classList.remove('hidden');
+      document.getElementById('no-album-hint').classList.add('hidden');
+      document.getElementById('capture-btn-text').textContent = '確認上傳並啟動比對';
+      showToast('已擷取畫面並押印防弊浮水印');
+      return;
+    }
+
+    const imgSrc = document.getElementById('captured-preview').src;
+    const note = document.getElementById('sighting-note').value.trim() || '路人現場即時拍攝，已自動寫入時間與 GPS 座標浮水印';
+    petData.unshift({
+      id: Date.now(),
+      category: 'sighting',
+      species: '貓',
+      name: '最新現場目擊回報',
+      breed: 'AI 特徵萃取完成・相似度 89%',
+      time: '剛剛上傳',
+      location: '台中市沙鹿區即時定位點',
+      feature: note,
+      tags: ['黃金72H'],
+      reward: 'GPS 已驗證',
+      source: 'App 防弊相機',
+      img: imgSrc
+    });
+    document.getElementById('ai-matched-photo').src = imgSrc;
+    document.getElementById('sighting-note').value = '';
+    stopCameraStream();
+    showToast('已上傳至路人目擊庫並推播通知飼主！');
+    setTimeout(() => switchTab('ai'), 600);
+  }
+
+  function retakePhoto() {
+    isPhotoCaptured = false;
+    document.getElementById('captured-preview').classList.add('hidden');
+    document.getElementById('camera-video').classList.remove('hidden');
+    document.getElementById('retake-btn').classList.add('hidden');
+    document.getElementById('no-album-hint').classList.remove('hidden');
+    document.getElementById('capture-btn-text').textContent = '拍攝現場照片';
+  }
+
+  function confirmMatch() {
+    document.getElementById('unlock-action-area').classList.add('hidden');
+    document.getElementById('unlocked-contact').classList.remove('hidden');
+    document.getElementById('ai-badge').classList.add('hidden');
+    showToast('已解鎖通報人電話，並發放感謝積分');
+  }
+
+  function rejectMatch() {
+    showToast('已標記為非目標寵物，系統將繼續為您比對');
+  }
+
+  function openModal(id) {
+    document.getElementById('post-form-step').classList.remove('hidden');
+    document.getElementById('rescue-guide-step').classList.add('hidden');
+    document.getElementById(id).classList.remove('hidden');
+  }
+
+  function closeModal(id) {
+    document.getElementById(id).classList.add('hidden');
+  }
+
+  function submitNewLostPost() {
+    const name = document.getElementById('new-pet-name').value.trim() || '麻糬';
+    const breed = document.getElementById('new-pet-breed').value.trim() || '三花米克斯';
+    const species = document.getElementById('new-pet-species').value;
+    const loc = document.getElementById('new-pet-loc').value.trim() || '台中市沙鹿區英才路公園';
+    const feat = document.getElementById('new-pet-feature').value.trim() || '粉紅項圈、個性膽小怕生';
+    const defaultImg = species === '貓'
+      ? 'https://images.unsplash.com/photo-1543852786-1cf6624b9987?auto=format&fit=crop&w=600&q=80'
+      : 'https://images.unsplash.com/photo-1552053831-71594a27632d?auto=format&fit=crop&w=600&q=80';
+
+    const newPet = {
+      id: Date.now(),
+      category: 'lost',
+      species,
+      name,
+      breed,
+      time: '剛剛發布',
+      location: loc,
+      feature: feat,
+      tags: [species, '有項圈', '黃金72H'],
+      reward: '急尋中',
+      source: '飼主發布',
+      img: defaultImg
+    };
+    petData.unshift(newPet);
+    ensureTrajectory(newPet);
+    switchFeedCategory('lost');
+    document.getElementById('post-form-step').classList.add('hidden');
+    document.getElementById('rescue-guide-step').classList.remove('hidden');
+  }
+
+  function dailyCheckIn() {
+    const btn = document.getElementById('checkin-btn');
+    if (btn.disabled) return;
+    coins += 10;
+    document.getElementById('coin-balance').textContent = coins;
+    btn.textContent = '今日已簽到';
+    btn.disabled = true;
+    btn.classList.add('opacity-60');
+    showToast('簽到成功！獲得 10 Coin');
+  }
+
+  function redeemItem(cost, itemName) {
+    if (coins < cost) {
+      showToast('Coin 餘額不足');
+      return;
+    }
+    coins -= cost;
+    document.getElementById('coin-balance').textContent = coins;
+    showToast(`已成功兌換「${itemName}」`);
+  }
+
+  function showToast(msg) {
+    const toast = document.getElementById('toast');
+    toast.textContent = msg;
+    toast.classList.remove('hidden');
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 2400);
+  }
+
+  renderFeed();
+  lucide.createIcons();
+</script>
+</body>
+</html>
