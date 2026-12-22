@@ -1,0 +1,15 @@
+# Mac 和 Windows 一起用：文字檔在 GitHub 上統一用 LF 換行，Windows 取出時由 Git 自動轉換
+* text=auto
+*.swift text eol=lf
+*.pbxproj text eol=lf
+*.plist text eol=lf
+*.sh text eol=lf
+
+# 二進位檔不要轉換
+*.jpg binary
+*.jpeg binary
+*.JPG binary
+*.png binary
+*.heic binary
+*.bin binary
+*.mlmodel binary

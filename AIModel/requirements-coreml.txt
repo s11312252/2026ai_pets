@@ -1,0 +1,7 @@
+coremltools==9.0
+numpy==2.3.5
+opencv-python==5.1.0.95
+pillow==13.0.0
+torch==2.7.0
+torchvision==0.22.0
+ultralytics==8.4.229
